@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Tarkov Live Map</title>
+  <link rel="stylesheet" href="/styles.css?v=5" />
+</head>
+<body>
+  <header class="topbar">
+    <select id="mapSelect" class="map-select" aria-label="Map"></select>
+    <button type="button" id="layersBtn" class="icon-btn" aria-expanded="false" aria-controls="layersSheet">Layers</button>
+    <button type="button" id="fullscreenBtn" class="icon-btn" aria-pressed="false" title="Full screen">Full</button>
+  </header>
+
+  <main id="viewport" class="viewport">
+    <div id="stage" class="stage">
+      <div id="mapHost" class="map-host" aria-label="Map"></div>
+      <div id="markers" class="markers"></div>
+      <div id="player" class="player" hidden>
+        <div class="player-dot"></div>
+        <div class="player-arrow"></div>
+      </div>
+    </div>
+    <div id="status" class="status-chip">Connecting…</div>
+    <div id="markerLabel" class="marker-label" hidden></div>
+    <button type="button" id="exitFsBtn" class="exit-fs-btn" hidden>Exit</button>
+  </main>
+
+  <div id="layersBackdrop" class="sheet-backdrop" hidden></div>
+  <aside id="layersSheet" class="layers-sheet" hidden>
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <strong>Layers</strong>
+      <button type="button" id="layersCloseBtn" class="sheet-close">Done</button>
+    </div>
+    <div class="toggles">
+      <label><input type="checkbox" id="toggleExtracts" checked /> <span class="swatch extract"></span> Extracts</label>
+      <label><input type="checkbox" id="toggleQuests" checked /> <span class="swatch quest"></span> Quests</label>
+      <label><input type="checkbox" id="toggleBosses" checked /> <span class="swatch boss"></span> Bosses</label>
+      <label><input type="checkbox" id="toggleHazards" checked /> <span class="swatch hazard"></span> Hazards</label>
+      <label><input type="checkbox" id="toggleLoot" /> <span class="swatch loot"></span> Loot boxes</label>
+    </div>
+  </aside>
+
+  <script src="/app.js?v=5"></script>
+</body>
+</html>

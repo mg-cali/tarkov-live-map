@@ -1,0 +1,55 @@
+## .NET
+bin/
+obj/
+[Bb]uild/
+[Ll]og/
+[Ll]ogs/
+*.user
+*.userosscache
+*.suo
+*.userprefs
+*.vspscc
+*.vssscc
+.vs/
+*.DotSettings.user
+project.lock.json
+project.fragment.lock.json
+artifacts/
+TestResults/
+*.nupkg
+*.snupkg
+packages/
+*.dbmdl
+*.jfm
+
+## Secrets / local config
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+appsettings.*.local.json
+secrets.json
+
+## OS / IDE
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+*.swp
+*~
+
+## App runtime / personal data
+cache/
+*.log
+*.db
+*.sqlite
+*.sqlite3
+Screenshots/
+*.png
+!docs/**/*.png
+!src/**/wwwroot/**/*.png
+*.jpg
+*.jpeg
+*.webp
+*.mp4
