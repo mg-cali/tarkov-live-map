@@ -65,4 +65,34 @@ public class CoordinateTransformTests
         Assert.Equal(-10, rotated.X, 6);
         Assert.Equal(-20, rotated.Y, 6);
     }
+
+    [Fact]
+    public void ToOverlay_InterchangeScreenshotLandsOnTheImage()
+    {
+        // Worked example: filename position 7.86, _, -27.57 on Interchange
+        // is about 57% across and 48% down the map image.
+        var map = new MapDefinition(
+            "interchange", "Interchange", "interchange", null, 180, [0, 0, 0, 0],
+            [[598, -442], [-433, 426]], null, null);
+
+        var overlay = CoordinateTransform.ToOverlay(map, 7.86, -27.57, 0);
+
+        Assert.InRange(overlay.NormalizedX, 0.56, 0.59);
+        Assert.InRange(overlay.NormalizedY, 0.46, 0.49);
+        Assert.True(CoordinateTransform.Contains(map, 7.86, -27.57));
+    }
+
+    [Fact]
+    public void ToOverlay_GroundZeroNakataniLabelIsOnTheSouthEdge()
+    {
+        var map = GroundZero();
+        var overlay = CoordinateTransform.ToOverlay(map, 2, 324, 0);
+
+        Assert.InRange(overlay.NormalizedX, 0.68, 0.74);
+        Assert.InRange(overlay.NormalizedY, 0.89, 0.95);
+    }
+
+    internal static MapDefinition GroundZero() => new(
+        "ground-zero", "Ground Zero", "ground-zero", null, 180, [0, 0, 0, 0],
+        [[249, -124], [-99, 364]], null, null);
 }

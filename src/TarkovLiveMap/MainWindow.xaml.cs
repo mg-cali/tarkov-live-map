@@ -6,9 +6,11 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using QRCoder;
 using TarkovLiveMap.Data;
 using TarkovLiveMap.IO;
+using TarkovLiveMap.Mapping;
 using TarkovLiveMap.Models;
 using TarkovLiveMap.Services;
 using TarkovLiveMap.Watching;
@@ -25,6 +27,8 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource _cts = new();
     private ScreenshotWatcher? _watcher;
     private LanMapServer? _server;
+    private DispatcherTimer? _raidTimer;
+    private string? _raidMapKey;
     private bool _suppressMapEvent;
 
     public MainWindow()
@@ -44,8 +48,12 @@ public partial class MainWindow : Window
 
         _watcher = new ScreenshotWatcher(screenshots);
         _watcher.StatusChanged += (_, message) => _state.SetStatus(message);
-        _watcher.PoseUpdated += (_, pose) => _state.SetPose(pose);
+        _watcher.PoseUpdated += (_, pose) => Dispatcher.Invoke(() => ApplyPose(pose));
         _watcher.Start();
+
+        _raidTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _raidTimer.Tick += (_, _) => PollRaidMap();
+        _raidTimer.Start();
 
         await StartServerAsync();
         await LoadMapsAsync();
@@ -56,6 +64,7 @@ public partial class MainWindow : Window
     private async void OnClosed(object? sender, EventArgs e)
     {
         _cts.Cancel();
+        _raidTimer?.Stop();
         _watcher?.Dispose();
         if (_server is not null)
         {
@@ -110,6 +119,7 @@ public partial class MainWindow : Window
             _state.SetMaps(maps);
             await LoadMarkersForSelectedMapAsync(catalog);
             _state.SetStatus($"Loaded {maps.Count} maps. Take an in-raid screenshot (PrtSc) to update position.");
+            PollRaidMap();
         }
         catch (Exception ex)
         {
@@ -128,6 +138,11 @@ public partial class MainWindow : Window
         try
         {
             var markers = await catalog.LoadMarkersAsync(map.NormalizedName, _cts.Token);
+            if (!string.Equals(_state.SelectedMap?.Key, map.Key, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
             _state.SetMarkers(markers);
             var extracts = markers.Count(m => m.Kind == "extract");
             var quests = markers.Count(m => m.Kind == "quest");
@@ -252,6 +267,65 @@ public partial class MainWindow : Window
         image.EndInit();
         image.Freeze();
         QrImage.Source = image;
+    }
+
+    private void ApplyPose(PlayerPose pose)
+    {
+        var picked = MapSelection.Pick(_state.Maps, pose.X, pose.Z, _state.SelectedMap, _raidMapKey);
+        if (picked is not null &&
+            !string.Equals(picked.Key, _state.SelectedMap?.Key, StringComparison.OrdinalIgnoreCase))
+        {
+            SwitchToMap(picked, $"Showing {picked.DisplayName} for this screenshot.");
+        }
+
+        var map = _state.SelectedMap;
+        if (map is not null && !CoordinateTransform.Contains(map, pose.X, pose.Z, 0.03))
+        {
+            _state.SetStatus(
+                $"That screenshot is not on {map.DisplayName} (X={pose.X:0}, Z={pose.Z:0}). It only moves the dot when the numbers fall on this map.");
+        }
+
+        _state.SetPose(pose);
+    }
+
+    private void PollRaidMap()
+    {
+        string? key;
+        try
+        {
+            key = RaidLocation.DetectMapKey();
+        }
+        catch (IOException)
+        {
+            return;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(key) || _state.Maps.Count == 0 ||
+            string.Equals(key, _raidMapKey, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _raidMapKey = key;
+        var map = _state.Maps.FirstOrDefault(m => m.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+        if (map is null || string.Equals(map.Key, _state.SelectedMap?.Key, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        SwitchToMap(map, $"Raid map: {map.DisplayName}.");
+    }
+
+    private void SwitchToMap(MapDefinition map, string status)
+    {
+        _state.SetStatus(status);
+        _state.SetMarkers([]);
+        _state.SelectMap(map.Key);
+        _ = LoadMarkersForSelectedMapAsync(new TarkovDevMapCatalog(_http));
     }
 
     private async void MapCombo_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
