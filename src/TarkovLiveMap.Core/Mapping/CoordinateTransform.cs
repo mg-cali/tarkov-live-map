@@ -88,4 +88,28 @@ public static class CoordinateTransform
 
         return value;
     }
+
+    /// <summary>
+    /// True when the world point lands on the map image, with a small margin
+    /// for points that sit just past the drawn edge.
+    /// </summary>
+    public static bool Contains(MapDefinition map, double worldX, double worldZ, double margin = 0)
+    {
+        var overlay = ToOverlay(map, worldX, worldZ, 0);
+        return overlay.NormalizedX >= -margin && overlay.NormalizedX <= 1 + margin &&
+               overlay.NormalizedY >= -margin && overlay.NormalizedY <= 1 + margin;
+    }
+
+    public static double Area(MapDefinition map)
+    {
+        var (width, height) = Span(map);
+        return Math.Abs(width * height);
+    }
+
+    private static (double Width, double Height) Span(MapDefinition map)
+    {
+        var b0 = Rotate(map.Bounds[0][0], map.Bounds[0][1], map.CoordinateRotation);
+        var b1 = Rotate(map.Bounds[1][0], map.Bounds[1][1], map.CoordinateRotation);
+        return (Math.Abs(b0.X - b1.X), Math.Abs(b0.Y - b1.Y));
+    }
 }

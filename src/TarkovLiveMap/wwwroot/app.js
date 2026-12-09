@@ -133,6 +133,12 @@
     svg.style.display = "block";
     svg.style.width = `${w}px`;
     svg.style.height = `${h}px`;
+    // Pin the overlay to the image. Percent positions must use this box,
+    // not the gray viewport, or every dot drifts off the streets.
+    stage.style.width = `${w}px`;
+    stage.style.height = `${h}px`;
+    markersEl.style.width = `${w}px`;
+    markersEl.style.height = `${h}px`;
     svg.querySelectorAll("[filter], .shadow").forEach((el) => {
       el.removeAttribute("filter");
       el.classList.remove("shadow");
@@ -175,6 +181,7 @@
     const showHazards = toggleHazards.checked;
     const showLoot = toggleLoot.checked;
     for (const marker of snapshot.markers || []) {
+      if (marker.x < -0.06 || marker.x > 1.06 || marker.y < -0.06 || marker.y > 1.06) continue;
       if (marker.kind === "extract" && !showExtracts) continue;
       if (marker.kind === "quest" && !showQuests) continue;
       if (marker.kind === "boss" && !showBosses) continue;
@@ -191,15 +198,21 @@
     }
 
     if (snapshot.player) {
-      playerEl.hidden = false;
-      playerEl.style.left = `${snapshot.player.x * 100}%`;
-      playerEl.style.top = `${snapshot.player.y * 100}%`;
-      playerEl.querySelector(".player-arrow").style.transform =
-        `rotate(${snapshot.player.facing}deg)`;
+      const onMap = snapshot.player.x >= -0.04 && snapshot.player.x <= 1.04 &&
+        snapshot.player.y >= -0.04 && snapshot.player.y <= 1.04;
+      playerEl.hidden = !onMap;
+      if (onMap) {
+        playerEl.style.left = `${snapshot.player.x * 100}%`;
+        playerEl.style.top = `${snapshot.player.y * 100}%`;
+        playerEl.querySelector(".player-arrow").style.transform =
+          `rotate(${snapshot.player.facing}deg)`;
+      }
       state.lastPlayerFile = snapshot.player.file || null;
+      state.playerOnMap = onMap;
     } else {
       playerEl.hidden = true;
       state.lastPlayerFile = null;
+      state.playerOnMap = false;
     }
   }
 
@@ -228,7 +241,9 @@
     // behind a slow SVG load / older async render.
     renderMarkers(snapshot);
     if (snapshot.player?.file) {
-      statusEl.textContent = `Live: ${snapshot.player.file}`;
+      statusEl.textContent = state.playerOnMap
+        ? `Live: ${snapshot.player.file}`
+        : `Off this map: ${snapshot.player.file}`;
     } else {
       statusEl.textContent = snapshot.status || "";
     }
